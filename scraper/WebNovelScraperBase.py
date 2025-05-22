@@ -2,7 +2,8 @@ from abc import ABC, abstractmethod
 import re
 from typing import Dict, Iterator
 from models.base import BaseInfo, BaseChapter
-import requests
+
+import cloudscraper
 from bs4 import BeautifulSoup
 import demjson3
 
@@ -19,6 +20,7 @@ class WebNovelScraperBase(ABC):
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Safari/537.3"
         }
         self.cookies = cookies or {}
+        self.scraper = cloudscraper.create_scraper()
         self.info = self._fetch_info()
         print(f"Fetching info for: {self.info.name}")
 
@@ -28,7 +30,11 @@ class WebNovelScraperBase(ABC):
         return json_data
 
     def _fetch_info(self) -> BaseInfo:
-        response = requests.get(self.url, headers=self.headers, cookies=self.cookies)
+
+        response = self.scraper.get(
+            self.url, headers=self.headers, cookies=self.cookies
+        )
+
         soup = BeautifulSoup(response.content, "html.parser")
 
         script_tag = soup.find("script", string=re.compile(self.get_info_regex()))
@@ -49,7 +55,7 @@ class WebNovelScraperBase(ABC):
             raise ValueError("No <script> tag containing info was found.")
 
     def _fetch_chapter_info(self, chapterId) -> BaseChapter:
-        response = requests.get(
+        response = self.scraper.get(
             f"{self.url}/{chapterId}", headers=self.headers, cookies=self.cookies
         )
         soup = BeautifulSoup(response.content, "html.parser")

@@ -3,7 +3,6 @@ from typing import Dict, Iterator
 from models.book import Info, Chapter
 from scraper.WebNovelScraperBase import WebNovelScraperBase
 import re
-import requests
 from ebooklib import epub
 
 
@@ -35,7 +34,7 @@ class BookScraper(WebNovelScraperBase):
         book.add_author(self.info.authorName)
 
         # Add cover image
-        cover_image_content = requests.get(self.info.cover).content
+        cover_image_content = self.scraper.get(self.info.cover).content
         book.set_cover(f"cover_{self.info.bookId}.jpg", cover_image_content)
 
         # Define CSS style

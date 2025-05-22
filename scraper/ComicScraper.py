@@ -3,7 +3,6 @@ from typing import Dict, Iterator
 from models.comic import Info, Chapter
 from scraper.WebNovelScraperBase import WebNovelScraperBase
 import re
-import requests
 from fpdf import FPDF
 from PyPDF2 import PdfMerger
 
@@ -35,7 +34,7 @@ class ComicScraper(WebNovelScraperBase):
         final_pdf_path = os.path.join(output_path, filename)
 
         # Crear un archivo PDF para la portada
-        cover_image_content = requests.get(self.info.cover).content
+        cover_image_content = self.scraper.get(self.info.cover).content
         cover_image_path = f"cover_{self.info.comicId}.jpg"
         with open(cover_image_path, "wb") as cover_img_file:
             cover_img_file.write(cover_image_content)
@@ -54,7 +53,7 @@ class ComicScraper(WebNovelScraperBase):
             chapter_pdf = FPDF()
 
             for page in chapter_info.chapterPage:
-                image_content = requests.get(page.url).content
+                image_content = self.scraper.get(page.url).content
                 image_path = f"{page.pageId}.jpg"
 
                 # Guardar la imagen temporalmente
