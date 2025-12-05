@@ -1,3 +1,5 @@
+*.epub
+*.pdf
 *.bak
 cookies.json
 books

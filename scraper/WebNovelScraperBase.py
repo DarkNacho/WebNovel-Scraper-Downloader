@@ -23,6 +23,11 @@ class WebNovelScraperBase(ABC):
         self.scraper = cloudscraper.create_scraper()
         self.info = self._fetch_info()
         print(f"Fetching info for: {self.info.name}")
+        print(f"Author: {self.info.authorName}")
+        print(f"Total Chapters: {getattr(self.info, 'totalChapterNum', 'N/A')}")
+        print(f"Tags: {', '.join(self.info.tags)}")
+        print(f"Synopsis: {self.info.synopsis}")
+
 
     def _clean_json(self, json_data: str) -> str:
         # Remove invalid escape sequences
@@ -37,6 +42,25 @@ class WebNovelScraperBase(ABC):
 
         soup = BeautifulSoup(response.content, "html.parser")
 
+
+        # Extract synopsis
+        synopsis_div = soup.find("div", class_="g_txt_over")
+        synopsis = ""
+        if synopsis_div:
+            synopsis_p = synopsis_div.find("p", class_="c_000")
+            if synopsis_p:
+                for br in synopsis_p.find_all("br"):
+                    br.replace_with("\n")
+                synopsis = synopsis_p.get_text(separator="\n", strip=True)
+        # Extract tags
+        tags = []
+        tag_wrap = soup.find("div", class_="j_tagWrap")
+        if tag_wrap:
+            tag_links = tag_wrap.find_all("a", class_="fs12")
+            tags = [a.get_text(strip=True).replace("#", "").strip() for a in tag_links]
+
+
+
         script_tag = soup.find("script", string=re.compile(self.get_info_regex()))
         if script_tag:
             script_content = script_tag.string
@@ -47,6 +71,8 @@ class WebNovelScraperBase(ABC):
                 json_data = match.group(1)
                 json_data = self._clean_json(json_data)
                 info_dict = demjson3.decode(json_data)
+                info_dict["synopsis"] = synopsis
+                info_dict["tags"] = tags
                 return self.parse_info(info_dict)
 
             else:

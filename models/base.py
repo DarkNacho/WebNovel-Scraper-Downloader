@@ -5,9 +5,10 @@ from pydantic import BaseModel, field_validator
 def clean_text(text: str) -> str:
     # Remove unwanted characters and clean the description
     text = text.replace("\\", "")
-    text = text.replace("\r\n", " ")
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
+    text = text.replace("\r\n", "\n")  # Normalize Windows newlines to \n
+    text = re.sub(r"[ \t]+", " ", text)  # Collapse spaces and tabs only
+    text = re.sub(r"\n+", "\n", text)    # Collapse multiple newlines to one
+    return text.strip()
 
 
 class BaseModelClean(BaseModel):
@@ -47,3 +48,5 @@ class BaseInfo(BaseModelClean):
     description: str
     firstChapterId: str
     firstChapterName: str
+    synopsis: str = None
+    tags: list[str] = []
