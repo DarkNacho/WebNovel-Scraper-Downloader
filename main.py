@@ -80,6 +80,13 @@ parser.add_argument(
     help="Save the EPUB to disk every N chapters (default: %(default)s)",
 )
 parser.add_argument(
+    "-w",
+    "--workers",
+    type=int,
+    default=BookScraper.WORKERS,
+    help="Chapters downloaded at the same time (default: %(default)s)",
+)
+parser.add_argument(
     "--login",
     action="store_true",
     help="Open a browser window to log in to WebNovel and save the session "
@@ -115,5 +122,6 @@ if kind == "book":
     scraper.CHECKPOINT_EVERY = max(1, args.checkpoint)
 else:
     scraper = ComicScraper(url, cookies=cookies)
+scraper.WORKERS = max(1, args.workers)
 
 scraper.save(args.output)

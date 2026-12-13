@@ -31,6 +31,7 @@ class BookScraper(WebNovelScraperBase):
         return Chapter(**chap_info_dict["chapterInfo"])
 
     def save(self, output_path: str = "."):
+        os.makedirs(output_path, exist_ok=True)
         book = epub.EpubBook()
 
         # Set metadata
@@ -42,7 +43,7 @@ class BookScraper(WebNovelScraperBase):
         # Add cover image (optional: a failed download must not stop the book)
         has_cover = False
         try:
-            cover_resp = self.scraper.get(self.info.cover)
+            cover_resp = self._get(self.info.cover)
             if cover_resp.status_code == 200 and len(cover_resp.content) > 500:
                 book.set_cover(f"cover_{self.info.bookId}.jpg", cover_resp.content)
                 has_cover = True

@@ -4,7 +4,8 @@ This project scrapes unlocked chapters from [WebNovel](https://www.webnovel.com)
 
 ## Features
 
-- **Scrapes Unlocked Chapters Only**: The scraper gathers only Unlocked content by default.
+- **Scrapes Unlocked Chapters Only**: The scraper gathers every chapter you can read and skips the locked ones, wherever they are in the book; the skipped chapters are listed at the end.
+- **Fast**: The chapter list is read from the book's table of contents in one request, locked chapters are not even fetched, and several chapters are downloaded at the same time.
 - **EPUB File Creation**: Downloaded chapters of novels into a single EPUB file.
 - **PDF File Creation**: Downloaded chapters of comics into a single PDF file.
 
@@ -26,7 +27,7 @@ $ pip install -r requirements.txt
 Run the scraper with the following command, replacing the URL with the novel's or comic's link:
 
 ```sh
-$ python main.py <URL> [-c COOKIES] [-o OUTPUT] [--checkpoint N] [--login] [--browser BROWSER]
+$ python main.py <URL> [-c COOKIES] [-o OUTPUT] [--checkpoint N] [-w WORKERS] [--login] [--browser BROWSER]
 ```
 
 ### Arguments
@@ -35,6 +36,7 @@ $ python main.py <URL> [-c COOKIES] [-o OUTPUT] [--checkpoint N] [--login] [--br
 - `-c, --cookies`: Path to the cookies file (optional): a JSON object, or the raw `Cookie` header value copied from the browser.
 - `-o, --output`: Output directory for the EPUB or PDF file (optional, default is the current directory).
 - `--checkpoint`: Save the EPUB to disk every N chapters (optional, default 50). The file is always saved at the end, also if the download fails or is stopped with Ctrl+C.
+- `-w, --workers`: Chapters downloaded at the same time (optional, default 4).
 - `--login`: Open a browser window to log in to WebNovel and save the session cookies to the `-c` file (default `cookies.json`). Without a URL it only logs in.
 - `--browser`: Use only this browser with `--login` (name or path). By default every supported browser installed is tried, the default one first.
 
@@ -100,6 +102,6 @@ Use `--browser` to use only one specific browser, e.g. `--browser chromium` or `
 This will allow the scraper to use your session cookies and access any unlocked or paid chapters.
 
 ## NOTES: 
-1. The scraper stops automatically when it encounters the first locked chapter. As a result, any unlocked chapters appearing after a locked chapter will not be included in the EPUB or PDF.
+1. Locked chapters are skipped, not downloaded: only the chapters your account can read are included. If the table of contents cannot be read, the scraper walks the book chapter by chapter instead (slower), still skipping the locked ones.
 
 1. It does not add Auxiliary Chapters.
