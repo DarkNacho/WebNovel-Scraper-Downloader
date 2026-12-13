@@ -219,7 +219,43 @@
     });
   }
 
+  /**
+   * A "Download EPUB" button next to the book's own buttons ("Continue
+   * reading", "In library"), with the site's own button class so it looks
+   * like them. Null where the page has no such buttons.
+   */
+  function inlineButton() {
+    const bar = onBookPage() ? document.querySelector("._bts") : null;
+    if (!bar) return null;
+    let button = bar.querySelector(".wn-epub-btn");
+    if (!button) {
+      button = h("a", { class: "bt wn-epub-btn", href: "#", role: "button", title: "Download this book as an EPUB" });
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (busy() || state.phase === "loading") return;
+        open = true;
+        start();
+      });
+      bar.append(button);
+    }
+    return button;
+  }
+
+  function inlineLabel() {
+    const { phase, progress } = state;
+    if (phase === "loading" && open) return "Loading...";
+    if (phase === "downloading") return `EPUB ${progress.done}/${progress.total}`;
+    if (phase === "building") return "Saving...";
+    return "Download EPUB";
+  }
+
   function render() {
+    const inline = inlineButton();
+    if (inline) {
+      const label = inlineLabel();
+      if (inline.textContent !== label) inline.textContent = label;
+    }
+
     const visible = onBookPage() || busy();
     if (!visible) {
       if (host) host.style.display = "none";
@@ -229,7 +265,11 @@
     host.style.display = "";
 
     if (!open && !busy()) {
-      view.replaceChildren(h("button", { class: "fab", dataset: { action: "open" } }, icon(), "EPUB"));
+      // The floating button is only needed where the page has no buttons
+      // to sit next to (e.g. the table of contents).
+      view.replaceChildren(
+        inline ? "" : h("button", { class: "fab", dataset: { action: "open" } }, icon(), "EPUB")
+      );
       return;
     }
     view.replaceChildren(
@@ -255,6 +295,8 @@
       lastPath = location.pathname;
       if (!busy() && state.bookId !== currentBookId()) open = false;
       render();
+    } else if (onBookPage() && document.querySelector("._bts") && !document.querySelector(".wn-epub-btn")) {
+      render(); // the site redrew its buttons: add ours again
     }
   }, 1000);
 

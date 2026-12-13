@@ -6,7 +6,7 @@ It works with your own WebNovel session, so it gets exactly the chapters your ac
 
 ## Features
 
-- **A button on the book page**: an "EPUB" button appears at the bottom right of every WebNovel book page (and its table of contents).
+- **A button on the book page**: a "Download EPUB" button next to the book's own "Continue reading" and "Add to library" buttons, with the same look. On the table of contents page it is a floating "EPUB" button at the bottom right.
 - **A toolbar button**: click the extension's icon on any book page, or any of its chapters, to see how many chapters you can read and download them.
 - **Skips locked chapters** without stopping, and lists them at the end.
 - **Auxiliary chapters included**, with the table of contents grouped by volume.
@@ -33,8 +33,8 @@ While the extension is not published on addons.mozilla.org, load it as a tempora
 ## Use
 
 1. Log in to WebNovel as usual and open a book.
-2. Click the **EPUB** button at the bottom right of the page, or the extension's icon in the toolbar.
-3. Click **Download EPUB**. The file is saved like any other download.
+2. Click **Download EPUB** next to the book's buttons, or the extension's icon in the toolbar and then **Download EPUB**.
+3. A panel at the bottom right shows the progress (with **Stop and save**). The file is saved like any other download.
 
 If a WebNovel tab was already open when the extension was installed, reload it once.
 
