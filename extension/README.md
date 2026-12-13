@@ -50,7 +50,7 @@ If a WebNovel tab was already open when the extension was installed, reload it o
 
 ## Limitations
 
-- Novels only: comics are not supported yet (use the Python tool for them).
+- Novels only: comics are not supported yet (use the [command-line tool](../cli/README.md) for them).
 - Works on `www.webnovel.com`, not on the mobile site (`m.webnovel.com`).
 - The book is built in the tab: keep it open until the download finishes.
 - PDF: characters the bundled font does not have (e.g. some symbols, Chinese, Japanese or Korean text) are left out of the PDF. The EPUB keeps them all.
@@ -59,7 +59,7 @@ If a WebNovel tab was already open when the extension was installed, reload it o
 
 Everything happens inside the WebNovel tab, with your session; nothing is sent anywhere else.
 
-The code follows the layout of the Python tool:
+The code follows the layout of the [command-line tool](../cli/) (Python):
 
 ```
 src/
