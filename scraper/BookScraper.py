@@ -60,21 +60,18 @@ class BookScraper(WebNovelScraperBase):
         )
         book.add_item(nav_css)
 
-        # Add default NCX and Nav file
+        # Add default NCX and Nav file (the nav is the visible index page)
         book.add_item(epub.EpubNcx())
-        book.add_item(epub.EpubNav())
+        nav = epub.EpubNav()
+        nav.title = "Table of Contents"
+        book.add_item(nav)
 
 
-        # Add synopsis and tags as introduction
-        cover_html = (
-            f'<img src="cover_{self.info.bookId}.jpg" alt="Cover" style="max-width:100%;height:auto;"><br>'
-            if has_cover
-            else ""
-        )
+        # Add title, synopsis and tags as introduction (the cover has its own
+        # page, created by set_cover)
         synopsis_html = (self.info.synopsis or "").replace("\n", "<br>")
         intro_content = (
             f'<div style="text-align:center;">'
-            f'{cover_html}'
             f'<h1>{self.info.bookName}</h1>'
             f'<h3>By {self.info.authorName}</h3>'
             f'<a href="{self.url}" style="font-size:1.1em;">Read Online</a>'
@@ -122,7 +119,10 @@ class BookScraper(WebNovelScraperBase):
             )
 
         def write_checkpoint():
-            book.spine = ["nav"] + chapter_items
+            # Reading order: cover, title and synopsis, index, chapters
+            book.spine = (
+                (["cover"] if has_cover else []) + [intro, "nav"] + chapter_items[1:]
+            )
             book.toc = build_toc()
             epub.write_epub(filepath, book)
 
