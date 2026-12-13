@@ -1,0 +1,40 @@
+# On an extension-v* tag: build the browser extension and attach the
+# ready-to-load zip to a GitHub release.
+name: Extension release
+
+on:
+  push:
+    tags: ["extension-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+      - name: Check the tag matches the version
+        run: |
+          tag="${GITHUB_REF_NAME#extension-v}"
+          pkg="$(node -p 'require("./package.json").version')"
+          man="$(node -p 'require("./static/manifest.json").version')"
+          echo "tag $tag, package.json $pkg, manifest.json $man"
+          test "$tag" = "$pkg" && test "$tag" = "$man"
+      - run: npm run package
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" artifacts/*.zip \
+            --title "Browser extension ${GITHUB_REF_NAME#extension-v}" \
+            --notes "Ready-built browser extension. Install it as described in extension/README.md. Changes: see CHANGELOG.md."

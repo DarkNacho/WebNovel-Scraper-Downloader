@@ -17,28 +17,37 @@ It works with your own WebNovel session, so it gets exactly the chapters your ac
 
 ## Install
 
-The extension is written in TypeScript; build it first (needs [Node.js](https://nodejs.org/) 18 or later). From this folder:
+The extension is not in the browser stores: it is installed in developer mode. Get it ready-built from the releases, or build it yourself.
+
+### Get it
+
+**Ready-built**: download `webnovel_downloader-<version>.zip` from the [releases](https://github.com/DarkNacho/WebNovel-Scraper-Downloader/releases).
+
+**Or build it** (needs [Node.js](https://nodejs.org/) 20 or later). From this `extension` folder:
 
 ```sh
 npm install
 npm run build
 ```
 
-This writes the ready-to-load extension to `dist/`.
+The extension is then in `dist/`.
 
 ### Firefox, Waterfox and other Firefox-based browsers
 
-While the extension is not published on addons.mozilla.org, load it as a temporary add-on (it stays until the browser is closed):
+It is loaded as a temporary add-on: it stays until the browser is closed, then load it again.
 
 1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on...** and pick the `dist/manifest.json` file.
+2. Click **Load Temporary Add-on...** and pick the downloaded `.zip` file (or `dist/manifest.json` if you built it).
 3. If the toolbar window asks for it, click **Allow access** so the extension can read webnovel.com.
 
 ### Chrome, Chromium, Brave, Edge, Vivaldi
 
-1. Open `chrome://extensions` (`brave://extensions`, `edge://extensions`...).
-2. Turn on **Developer mode**.
-3. Click **Load unpacked** and pick the `dist` folder.
+1. Unzip the downloaded `.zip` into a folder (or use `dist/` if you built it).
+2. Open `chrome://extensions` (`brave://extensions`, `edge://extensions`...).
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and pick that folder.
+
+It stays installed. To update, replace the folder's files and click the reload button on the extension's card.
 
 ## Use
 
@@ -91,12 +100,16 @@ The PDF embeds the Noto Serif font (`static/fonts/`, SIL Open Font License 1.1, 
 - `npm run typecheck`: check the types.
 - `npm run lint`: the checks addons.mozilla.org runs, on `dist/`.
 
-## Package for publishing
+## Release
 
-```sh
-npm run package
-```
+1. Set the new version in `package.json` and `static/manifest.json`, and note the changes in the [changelog](../CHANGELOG.md).
+2. Commit, then tag and push the tag:
 
-It checks the types, builds and zips `dist/`.
+   ```sh
+   git tag extension-v0.2.0
+   git push origin extension-v0.2.0
+   ```
 
-Upload the zip from `artifacts/` to [addons.mozilla.org](https://addons.mozilla.org/developers/) (Firefox, Waterfox) or the [Chrome Web Store](https://chrome.google.com/webstore/devconsole) (Chrome, Brave, Edge).
+The [release workflow](../.github/workflows/extension-release.yml) builds the extension and attaches `webnovel_downloader-<version>.zip` to a GitHub release for that tag.
+
+To build the same zip locally: `npm run package` (into `artifacts/`).
