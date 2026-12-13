@@ -105,9 +105,25 @@ class BookScraper(WebNovelScraperBase):
         )
         filepath = os.path.join(output_path, filename)
 
+        # chapter item -> volume name, to group the table of contents
+        chapter_volume = {}
+
+        def build_toc():
+            volumes = []  # [(volume name, [chapters])] in book order
+            for item in chapter_items[1:]:
+                name = chapter_volume.get(item, "")
+                if not volumes or volumes[-1][0] != name:
+                    volumes.append((name, []))
+                volumes[-1][1].append(item)
+            if len(volumes) <= 1:  # a single volume: keep a flat list
+                return tuple(chapter_items)
+            return (intro,) + tuple(
+                (epub.Section(name or "Chapters"), items) for name, items in volumes
+            )
+
         def write_checkpoint():
             book.spine = ["nav"] + chapter_items
-            book.toc = tuple(chapter_items)
+            book.toc = build_toc()
             epub.write_epub(filepath, book)
 
         # Rewriting the whole EPUB after every chapter made the download
@@ -128,6 +144,7 @@ class BookScraper(WebNovelScraperBase):
                 )
                 book.add_item(chapter)
                 chapter_items.append(chapter)
+                chapter_volume[chapter] = self.volume_of.get(chapter_info.chapterId, "")
 
                 if count % self.CHECKPOINT_EVERY == 0:
                     write_checkpoint()

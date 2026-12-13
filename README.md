@@ -5,6 +5,7 @@ This project scrapes unlocked chapters from [WebNovel](https://www.webnovel.com)
 ## Features
 
 - **Scrapes Unlocked Chapters Only**: The scraper gathers every chapter you can read and skips the locked ones, wherever they are in the book; the skipped chapters are listed at the end.
+- **Auxiliary Chapters**: Included, with the table of contents grouped by volume.
 - **Fast**: The chapter list is read from the book's table of contents in one request, locked chapters are not even fetched, and several chapters are downloaded at the same time.
 - **EPUB File Creation**: Downloaded chapters of novels into a single EPUB file.
 - **PDF File Creation**: Downloaded chapters of comics into a single PDF file.
@@ -104,4 +105,4 @@ This will allow the scraper to use your session cookies and access any unlocked 
 ## NOTES: 
 1. Locked chapters are skipped, not downloaded: only the chapters your account can read are included. If the table of contents cannot be read, the scraper walks the book chapter by chapter instead (slower), still skipping the locked ones.
 
-1. It does not add Auxiliary Chapters.
+1. Auxiliary chapters (e.g. a "Volume 0 : Auxiliary Volume") are included, in the order the site lists them, and the EPUB table of contents is grouped by volume when the book has more than one. They can only be found through the table of contents, so they are left out when the scraper has to walk the book chapter by chapter.

@@ -17,7 +17,9 @@ class CatalogEntry:
     chapterId: str
     title: str
     locked: bool
-    number: int  # position in the book, from 1
+    position: int  # order in the book, from 1
+    number: Optional[int] = None  # number shown by the site; None for auxiliary chapters
+    volume: str = ""
 
 
 def _ranges(numbers: List[int]) -> str:
@@ -55,6 +57,8 @@ class WebNovelScraperBase(ABC):
         # curl_cffi sessions must not be shared between threads: one per thread
         self._local = threading.local()
         self.skipped_chapters: List[CatalogEntry] = []
+        # chapterId -> volume name, when the table of contents was read
+        self.volume_of: Dict[str, str] = {}
         self.info = self._fetch_info()
         print(f"Fetching info for: {self.info.name}")
         print(f"Author: {self.info.authorName}")
@@ -181,17 +185,27 @@ class WebNovelScraperBase(ABC):
         except Exception:
             return None
         entries = []
-        for number, li in enumerate(soup.select(".volume-item li[data-cid]"), 1):
-            a = li.find("a")
-            icons = [u.get("xlink:href") or u.get("href") for u in li.find_all("use")]
-            entries.append(
-                CatalogEntry(
-                    chapterId=li["data-cid"],
-                    title=(a.get("title") if a else "") or li["data-cid"],
-                    locked="#i-lock" in icons,
-                    number=number,
+        # Every volume, auxiliary ones included (e.g. "Volume 0 : Auxiliary
+        # Volume"): those chapters are not linked from the regular chapters,
+        # so they can only be found here.
+        for volume in soup.select(".volume-item"):
+            h4 = volume.find("h4")
+            volume_name = " ".join(h4.get_text(" ", strip=True).split()) if h4 else ""
+            for li in volume.select("li[data-cid]"):
+                a = li.find("a")
+                num = li.select_one("i._num")
+                num = num.get_text(strip=True) if num else ""
+                icons = [u.get("xlink:href") or u.get("href") for u in li.find_all("use")]
+                entries.append(
+                    CatalogEntry(
+                        chapterId=li["data-cid"],
+                        title=(a.get("title") if a else "") or li["data-cid"],
+                        locked="#i-lock" in icons,
+                        position=len(entries) + 1,
+                        number=int(num) if num.isdigit() else None,
+                        volume=volume_name,
+                    )
                 )
-            )
         return entries or None
 
     def get_all_chapters(self) -> Iterator[BaseChapter]:
@@ -199,25 +213,31 @@ class WebNovelScraperBase(ABC):
         are skipped (not fetched when the table of contents is available) and
         listed in self.skipped_chapters."""
         self.skipped_chapters = []
+        self.volume_of = {}
         catalog = self.get_catalog()
         if catalog:
+            self.volume_of = {e.chapterId: e.volume for e in catalog}
             yield from self._chapters_from_catalog(catalog)
         else:
             print("Table of contents not available: walking chapter by chapter.")
             yield from self._chapters_by_walking()
         if self.skipped_chapters:
+            numbered = [e.number for e in self.skipped_chapters if e.number is not None]
+            others = [e.title for e in self.skipped_chapters if e.number is None]
             print(
                 f"Skipped {len(self.skipped_chapters)} locked chapters: "
-                + _ranges([e.number for e in self.skipped_chapters])
+                + ", ".join(filter(None, [_ranges(numbered), *others]))
             )
 
     def _chapters_from_catalog(self, catalog: List[CatalogEntry]):
         readable = []
         for entry in catalog:
             (self.skipped_chapters if entry.locked else readable).append(entry)
+        auxiliary = sum(1 for e in catalog if e.number is None)
         print(
-            f"{len(catalog)} chapters published: {len(readable)} readable, "
-            f"{len(catalog) - len(readable)} locked."
+            f"{len(catalog)} chapters published"
+            + (f" ({auxiliary} auxiliary)" if auxiliary else "")
+            + f": {len(readable)} readable, {len(catalog) - len(readable)} locked."
         )
         # Fetch in parallel but yield in order; the window bounds how far
         # ahead the downloads run.
@@ -238,7 +258,7 @@ class WebNovelScraperBase(ABC):
                 yield chapter
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
-        self.skipped_chapters.sort(key=lambda e: e.number)
+        self.skipped_chapters.sort(key=lambda e: e.position)
 
     def _chapters_by_walking(self):
         chapterId = self.info.firstChapterId
@@ -249,7 +269,7 @@ class WebNovelScraperBase(ABC):
             if chapter.isAuth == 0:
                 # Locked: skip it, the page still links to the next chapter
                 self.skipped_chapters.append(
-                    CatalogEntry(chapter.chapterId, chapter.chapterName, True, number)
+                    CatalogEntry(chapter.chapterId, chapter.chapterName, True, number, number)
                 )
             else:
                 yield chapter
