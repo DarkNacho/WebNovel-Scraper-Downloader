@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>WebNovel Downloader</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon-32.png" alt="" width="20" height="20">
+    <span>WebNovel Downloader</span>
+  </header>
+
+  <main id="view">
+    <p class="muted">Loading...</p>
+  </main>
+
+  <footer>
+    <label for="workers">Chapters at the same time</label>
+    <select id="workers">
+      <option value="1">1</option>
+      <option value="2">2</option>
+      <option value="4">4</option>
+      <option value="6">6</option>
+      <option value="8">8</option>
+    </select>
+  </footer>
+
+  <script src="../src/ui.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

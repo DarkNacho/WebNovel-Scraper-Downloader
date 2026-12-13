@@ -10,6 +10,10 @@ This project scrapes unlocked chapters from [WebNovel](https://www.webnovel.com)
 - **EPUB File Creation**: Downloaded chapters of novels into a single EPUB file.
 - **PDF File Creation**: Downloaded chapters of comics into a single PDF file.
 
+## Browser Extension
+
+Prefer not to install Python? The [browser extension](extension/README.md) does the same from your browser, with your WebNovel session: open a book and click **EPUB**. It works in Firefox, Waterfox and Chromium-based browsers (novels only for now).
+
 ## Prerequisites
 
 - **Python**: Ensure you have Python installed (version 3+ recommended).
@@ -108,6 +112,10 @@ This will allow the scraper to use your session cookies and access any unlocked 
 1. Auxiliary chapters (e.g. a "Volume 0 : Auxiliary Volume") are included, in the order the site lists them, and the EPUB table of contents is grouped by volume when the book has more than one. They can only be found through the table of contents, so they are left out when the scraper has to walk the book chapter by chapter.
 
 ## Changelog
+
+### Unreleased
+
+- Browser extension (beta) for Firefox-based and Chromium-based browsers: download a book as an EPUB from a button on its page or in the toolbar, with your own WebNovel session. Novels only.
 
 ### 2026-12-13
 
