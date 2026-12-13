@@ -17,19 +17,28 @@ It works with your own WebNovel session, so it gets exactly the chapters your ac
 
 ## Install
 
+The extension is written in TypeScript; build it first (needs [Node.js](https://nodejs.org/) 18 or later). From this folder:
+
+```sh
+npm install
+npm run build
+```
+
+This writes the ready-to-load extension to `dist/`.
+
 ### Firefox, Waterfox and other Firefox-based browsers
 
 While the extension is not published on addons.mozilla.org, load it as a temporary add-on (it stays until the browser is closed):
 
 1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on...** and pick the `manifest.json` file in this folder.
+2. Click **Load Temporary Add-on...** and pick the `dist/manifest.json` file.
 3. If the toolbar window asks for it, click **Allow access** so the extension can read webnovel.com.
 
 ### Chrome, Chromium, Brave, Edge, Vivaldi
 
 1. Open `chrome://extensions` (`brave://extensions`, `edge://extensions`...).
 2. Turn on **Developer mode**.
-3. Click **Load unpacked** and pick this `extension` folder.
+3. Click **Load unpacked** and pick the `dist` folder.
 
 ## Use
 
@@ -50,17 +59,44 @@ If a WebNovel tab was already open when the extension was installed, reload it o
 
 Everything happens inside the WebNovel tab, with your session; nothing is sent anywhere else.
 
-- `src/webnovel.js` reads the book, its table of contents (every chapter, its volume and whether it is locked for you) and the chapters.
-- `src/epub.js` builds the EPUB, with the browser's own compression.
-- `src/pdf.js` builds the PDF, embedding the Noto Serif font (`fonts/`, SIL Open Font License 1.1, see `fonts/OFL.txt`).
-- `src/content.js` adds the button on the page and answers the toolbar window (`popup/`).
+The code follows the layout of the Python tool:
+
+```
+src/
+├── content.ts              entry point on webnovel.com: the page button and the popup's messages
+├── popup.ts                entry point of the toolbar window
+├── DownloadJob.ts          read the book, download its chapters, save the file (like main.py)
+├── browser.ts              browser API, settings, messages between the page and the popup
+├── page.ts                 which book the tab shows
+├── models/                 data shapes (like models/ in Python)
+│   ├── base.ts             info, chapters and table of contents shared by books and comics
+│   └── book.ts             novels
+├── scraper/                (like scraper/ in Python)
+│   ├── WebNovelScraperBase.ts  requests with retries, info, table of contents, parallel download
+│   └── BookScraper.ts      novels: their data and save() to EPUB or PDF
+├── writers/
+│   ├── zip.ts              ZIP and deflate with the browser's own compression
+│   ├── epub/               EPUB: XHTML pages and the book
+│   └── pdf/                PDF: font, text layout, images, bookmarks and the document
+├── ui/                     the page button and card, the status shared with the popup
+└── utils/text.ts           small text helpers
+static/                     manifest, popup page, icons and font, copied as they are
+```
+
+The PDF embeds the Noto Serif font (`static/fonts/`, SIL Open Font License 1.1, see `OFL.txt`).
+
+## Develop
+
+- `npm run watch`: rebuild `dist/` on every change (reload the extension in the browser afterwards).
+- `npm run typecheck`: check the types.
+- `npm run lint`: the checks addons.mozilla.org runs, on `dist/`.
 
 ## Package for publishing
 
-From this folder:
-
 ```sh
-zip -r ../webnovel-downloader.zip . -x README.md
+npm run package
 ```
 
-Upload the zip to [addons.mozilla.org](https://addons.mozilla.org/developers/) (Firefox, Waterfox) or the [Chrome Web Store](https://chrome.google.com/webstore/devconsole) (Chrome, Brave, Edge).
+It checks the types, builds and zips `dist/`.
+
+Upload the zip from `artifacts/` to [addons.mozilla.org](https://addons.mozilla.org/developers/) (Firefox, Waterfox) or the [Chrome Web Store](https://chrome.google.com/webstore/devconsole) (Chrome, Brave, Edge).

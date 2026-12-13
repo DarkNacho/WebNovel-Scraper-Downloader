@@ -25,7 +25,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.webnovel.com/*"],
-      "js": ["src/epub.js", "src/pdf.js", "src/webnovel.js", "src/ui.js", "src/content.js"],
+      "js": ["content.js"],
       "run_at": "document_idle"
     }
   ],
