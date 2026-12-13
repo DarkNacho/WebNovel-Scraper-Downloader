@@ -167,7 +167,8 @@ const WNEpub = (() => {
 
   const STYLE =
     "body { font-family: Arial, Helvetica, sans-serif; line-height: 1.5; }\n" +
-    ".center { text-align: center; }\n" +
+    "p { text-align: justify; }\n" +
+    ".center, .center p { text-align: center; }\n" +
     ".cover { text-align: center; margin: 0; padding: 0; }\n" +
     ".cover img { max-width: 100%; max-height: 100vh; }\n" +
     "nav ol { list-style: none; padding-left: 1em; }\n";

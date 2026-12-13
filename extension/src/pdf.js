@@ -139,7 +139,11 @@ const WNPdf = (() => {
       return (units * size) / this.font.unitsPerEm;
     }
 
-    /** Split a paragraph into lines that fit `maxWidth`. */
+    /**
+     * Split a paragraph into lines that fit `maxWidth`: [{ text, last }],
+     * `last` marking the line that ends a paragraph or a forced line break
+     * (those are not justified).
+     */
     wrap(text, size, maxWidth) {
       const lines = [];
       for (const raw of String(text).split("\n")) {
@@ -151,18 +155,18 @@ const WNPdf = (() => {
             line = candidate;
             continue;
           }
-          if (line) lines.push(line);
+          if (line) lines.push({ text: line, last: false });
           // A word longer than the line (or text without spaces): break it
           while (this.width(word, size) > maxWidth) {
             let cut = 1;
             const chars = [...word];
             while (cut < chars.length && this.width(chars.slice(0, cut + 1).join(""), size) <= maxWidth) cut++;
-            lines.push(chars.slice(0, cut).join(""));
+            lines.push({ text: chars.slice(0, cut).join(""), last: false });
             word = chars.slice(cut).join("");
           }
           line = word;
         }
-        if (line || !words.length) lines.push(line);
+        if (line || !words.length) lines.push({ text: line, last: true });
       }
       return lines;
     }
@@ -210,6 +214,20 @@ const WNPdf = (() => {
     text(str, { size, x = MARGIN_X, y = this.y, align = "left", width = TEXT_W }) {
       const hex = this.shaper.hex(str);
       if (!hex) return;
+      if (align === "justify") {
+        // Embedded (two-byte) fonts ignore the PDF word-spacing operator, so
+        // the extra space goes after each space glyph as a TJ adjustment.
+        const words = str.split(" ");
+        const extra = words.length > 1 ? (width - this.shaper.width(str, size)) / (words.length - 1) : 0;
+        if (extra > 0) {
+          const space = this.shaper.hex(" ");
+          const shift = num((-extra * 1000) / size);
+          const parts = words.map((w, i) => `<${this.shaper.hex(w)}${i < words.length - 1 ? space : ""}>`);
+          this.page.ops.push(`BT /F1 ${size} Tf ${num(x)} ${num(y)} Td [${parts.join(` ${shift} `)}] TJ ET`);
+          return;
+        }
+        align = "left";
+      }
       let left = x;
       if (align !== "left") {
         const w = this.shaper.width(str, size);
@@ -218,16 +236,25 @@ const WNPdf = (() => {
       this.page.ops.push(`BT /F1 ${size} Tf ${num(left)} ${num(y)} Td <${hex}> Tj ET`);
     }
 
-    /** A wrapped block of text; returns the lines' baselines. */
+    /**
+     * A wrapped block of text. With align "justify" every line but the last
+     * of each paragraph (or before a line break) fills the whole width.
+     */
     paragraph(text, style, { align = "left", gapAfter = PARAGRAPH_GAP } = {}) {
       const lines = this.shaper.wrap(text, style.size, TEXT_W);
       for (const line of lines) {
         this.room(style.leading);
         this.y -= style.leading;
-        this.text(line, { size: style.size, align });
+        const lineAlign = align === "justify" ? (line.last ? "left" : "justify") : align;
+        this.text(line.text, { size: style.size, align: lineAlign });
       }
       this.y -= gapAfter;
       return lines.length;
+    }
+
+    /** Height a paragraph() call would take, without drawing it. */
+    measure(text, style, gapAfter = PARAGRAPH_GAP) {
+      return this.shaper.wrap(text, style.size, TEXT_W).length * style.leading + gapAfter;
     }
 
     space(points) {
@@ -387,7 +414,7 @@ const WNPdf = (() => {
       page.image = true;
     }
     front.newPage({ numbered: false });
-    front.space(60);
+    front.space(6);
     front.paragraph(book.title, TITLE, { align: "center", gapAfter: 10 });
     front.paragraph(`By ${book.author}`, BODY, { align: "center", gapAfter: 6 });
     front.room(BODY.leading);
@@ -398,10 +425,31 @@ const WNPdf = (() => {
       rect: [(PAGE_W - linkW) / 2, front.y - 3, (PAGE_W + linkW) / 2, front.y + SMALL.size],
       uri: book.url,
     });
-    front.space(36);
-    front.paragraph("Synopsis", HEADING, { gapAfter: 8 });
-    for (const para of String(book.synopsis || "").split("\n").filter(Boolean)) front.paragraph(para, BODY);
-    if (book.tags && book.tags.length) front.paragraph(`Tags: ${book.tags.join(" - ")}`, SMALL);
+    front.space(16);
+    front.paragraph("Synopsis", HEADING, { gapAfter: 6 });
+
+    // Keep the synopsis on the title page: the largest size (down to 8 pt)
+    // at which it and the tags fit; only a very long one goes on.
+    const synopsis = String(book.synopsis || "").split("\n").filter(Boolean);
+    const tags = book.tags && book.tags.length ? `Tags: ${book.tags.join(" - ")}` : "";
+    const styleFor = (size) => ({ size, leading: Math.round(size * 1.45 * 10) / 10 });
+    const gapFor = (size) => Math.round(size * 0.5);
+    const available = front.y - MARGIN_BOTTOM;
+    let size = BODY.size;
+    for (; size > 8; size -= 0.5) {
+      const tagSize = Math.max(7, size - 1.5);
+      const height =
+        synopsis.reduce((sum, para) => sum + front.measure(para, styleFor(size), gapFor(size)), 0) +
+        (tags ? front.measure(tags, styleFor(tagSize), 0) + gapFor(size) : 0);
+      if (height <= available) break;
+    }
+    for (const para of synopsis) {
+      front.paragraph(para, styleFor(size), { align: "justify", gapAfter: gapFor(size) });
+    }
+    if (tags) {
+      front.space(gapFor(size));
+      front.paragraph(tags, styleFor(Math.max(7, size - 1.5)), { gapAfter: 0 });
+    }
 
     // Chapters are laid out before the table of contents, to know their pages
     const chapterPages = [];
@@ -411,7 +459,7 @@ const WNPdf = (() => {
       body.newPage();
       body.space(20);
       body.paragraph(chapter.title, HEADING, { gapAfter: 14 });
-      for (const para of chapter.paragraphs) body.paragraph(para, BODY);
+      for (const para of chapter.paragraphs) body.paragraph(para, BODY, { align: "justify" });
     }
 
     // Table of contents: one line per entry, grouped by volume
