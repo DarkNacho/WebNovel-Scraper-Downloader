@@ -60,6 +60,15 @@ class BookScraper(WebNovelScraperBase):
         )
         book.add_item(nav_css)
 
+        # Book text: justified paragraphs (linked from the intro and chapters)
+        text_css = epub.EpubItem(
+            uid="style_text",
+            file_name="style/text.css",
+            media_type="text/css",
+            content="p { text-align: justify; }",
+        )
+        book.add_item(text_css)
+
         # Add default NCX and Nav file (the nav is the visible index page)
         book.add_item(epub.EpubNcx())
         nav = epub.EpubNav()
@@ -89,6 +98,7 @@ class BookScraper(WebNovelScraperBase):
             lang="en",
             content=intro_content
         )
+        intro.add_item(text_css)
         book.add_item(intro)
         
 
@@ -142,6 +152,7 @@ class BookScraper(WebNovelScraperBase):
                 chapter.content = (
                     f"<h1>{chapter_info.chapterName}</h1>{chapter_info.get_full_content()}"
                 )
+                chapter.add_item(text_css)
                 book.add_item(chapter)
                 chapter_items.append(chapter)
                 chapter_volume[chapter] = self.volume_of.get(chapter_info.chapterId, "")
