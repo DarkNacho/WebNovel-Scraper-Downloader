@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-12-13: extension 0.1.0, command-line tool 2026.12.13
 
 - Command-line tool: novels can be saved as PDF with `-f pdf` (`--format`): A5, with a clickable table of contents, page numbers and bookmarks by volume, the same layout as the browser extension's.
 - Command-line tool: install it from GitHub with `pipx install "git+https://github.com/DarkNacho/WebNovel-Scraper-Downloader#subdirectory=cli"`, which adds the `webnovel-downloader` command. `python main.py` from the `cli` folder still works. Its code is now the `webnovel_downloader` package.
