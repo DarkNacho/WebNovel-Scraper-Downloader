@@ -26,14 +26,17 @@ $ pip install -r requirements.txt
 Run the scraper with the following command, replacing the URL with the novel's or comic's link:
 
 ```sh
-$ python main.py <URL> [-c COOKIES] [-o OUTPUT]
+$ python main.py <URL> [-c COOKIES] [-o OUTPUT] [--checkpoint N] [--login] [--browser BROWSER]
 ```
 
 ### Arguments
 
-- `url`: The URL of the WebNovel book or comic.
-- `-c, --cookies`: Path to the cookies JSON file (optional).
+- `url`: The URL of the WebNovel book or comic. Mobile (`m.webnovel.com`), language-prefixed (`/es/book/...`) and short (`wbnv.in/...`) links also work.
+- `-c, --cookies`: Path to the cookies file (optional): a JSON object, or the raw `Cookie` header value copied from the browser.
 - `-o, --output`: Output directory for the EPUB or PDF file (optional, default is the current directory).
+- `--checkpoint`: Save the EPUB to disk every N chapters (optional, default 50). The file is always saved at the end, also if the download fails or is stopped with Ctrl+C.
+- `--login`: Open a browser window to log in to WebNovel and save the session cookies to the `-c` file (default `cookies.json`). Without a URL it only logs in.
+- `--browser`: Use only this browser with `--login` (name or path). By default every supported browser installed is tried, the default one first.
 
 ### Example
 
@@ -47,7 +50,24 @@ $ python main.py https://www.webnovel.com/comic/example-comic -o /path/to/output
 
 ## How to Get Cookies for Credentials
 
-To get locked chapters, you need to provide your WebNovel session cookies. Using your credentials allows the scraper to access chapters you have unlocked or paid for. Here is how you can get them:
+To get locked chapters, you need to provide your WebNovel session cookies. Using your credentials allows the scraper to access chapters you have unlocked or paid for.
+
+### Automatic: log in from a browser window
+
+```sh
+$ python main.py --login                                     # only log in, saves cookies.json
+$ python main.py https://www.webnovel.com/book/example-book --login   # log in, then download
+```
+
+This first checks every supported browser installed for an existing WebNovel login, without opening any window, and uses the first one found. If none is logged in, WebNovel opens in your default browser (or, if that one fails, in the next browser found). Log in as usual, with any method (email, Google, Facebook...): the cookies are captured as soon as you are logged in and saved to `cookies.json` (or the file given with `-c`).
+
+- **Firefox-based** (Firefox, Waterfox, LibreWolf, Floorp, Zen): the page opens in your own browser and profile, in a new tab if it is already running. The cookies are read from a copy of the profile's cookie files; the browser is never closed or modified.
+- **Chromium-based** (Chromium, Chrome, Brave, Edge, Vivaldi): a window opens with a separate profile kept in `~/.webnovel-scraper/browser-profile`, and closes by itself once you are logged in.
+
+Use `--browser` to use only one specific browser, e.g. `--browser chromium` or `--browser firefox`.
+
+### Manual: copy them from your browser
+
 
 1. **Log in to WebNovel**: Open your web browser and log in to your WebNovel account.
 2. **Open Developer Tools**: Press `F12` or right-click on the page and select `Inspect` to open the Developer Tools.
@@ -55,7 +75,7 @@ To get locked chapters, you need to provide your WebNovel session cookies. Using
 4. **Reload the Page**: Reload the WebNovel page to capture the network requests.
 5. **Find the Request**: Look for a request to `webnovel.com` in the list of network requests.
 6. **Copy Cookies**: Click on the request and go to the `Headers` tab. Scroll down to the `Request Headers` section and find the `Cookie` header. Copy the entire value of the `Cookie` header.
-7. **Create a JSON File**: Create a file named `cookies.json` and paste the copied cookies into it in JSON format. It should look something like this:
+7. **Create the Cookies File**: Paste the copied value as-is into a text file (e.g. `cookies.txt`), or convert it to a `cookies.json` file in JSON format like this:
 
 ```json
 {
@@ -75,7 +95,7 @@ To get locked chapters, you need to provide your WebNovel session cookies. Using
 }
 ```
 
-8. **Use the Cookies File**: Pass the path to the `cookies.json` file using the `-c` or `--cookies` argument when running the scraper.
+8. **Use the Cookies File**: Pass the path to the cookies file using the `-c` or `--cookies` argument when running the scraper.
 
 This will allow the scraper to use your session cookies and access any unlocked or paid chapters.
 

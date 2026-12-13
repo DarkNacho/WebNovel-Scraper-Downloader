@@ -2,6 +2,7 @@
 *.pdf
 *.bak
 cookies.json
+cookies.txt
 books
 .vscode
 

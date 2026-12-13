@@ -6,4 +6,4 @@ requests
 demjson3
 fpdf2
 pypdf2
-cloudscraper
+curl_cffi

@@ -3,7 +3,7 @@ import re
 from typing import Dict, Iterator
 from models.base import BaseInfo, BaseChapter
 
-import cloudscraper
+from curl_cffi import requests as cffi_requests
 from bs4 import BeautifulSoup
 import demjson3
 
@@ -15,12 +15,17 @@ class WebNovelScraperBase(ABC):
     info: BaseInfo
 
     def __init__(self, url: str, cookies: dict = None):
-        self.url = url
+        self.url = url.rstrip("/")
+        # curl_cffi impersonates a real Chrome TLS/HTTP2 fingerprint, so it gets
+        # past Cloudflare without a challenge. Do not override the User-Agent:
+        # it must match the impersonated browser.
         self.headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Safari/537.3"
+            "Accept-Language": "en-US,en;q=0.9",
+            "Referer": "https://www.webnovel.com/",
         }
         self.cookies = cookies or {}
-        self.scraper = cloudscraper.create_scraper()
+        self.scraper = cffi_requests.Session(impersonate="chrome")
+        self.scraper.cookies.update(self.cookies)
         self.info = self._fetch_info()
         print(f"Fetching info for: {self.info.name}")
         print(f"Author: {self.info.authorName}")
@@ -36,9 +41,7 @@ class WebNovelScraperBase(ABC):
 
     def _fetch_info(self) -> BaseInfo:
 
-        response = self.scraper.get(
-            self.url, headers=self.headers, cookies=self.cookies
-        )
+        response = self.scraper.get(self.url, headers=self.headers)
 
         soup = BeautifulSoup(response.content, "html.parser")
 
@@ -81,9 +84,7 @@ class WebNovelScraperBase(ABC):
             raise ValueError("No <script> tag containing info was found.")
 
     def _fetch_chapter_info(self, chapterId) -> BaseChapter:
-        response = self.scraper.get(
-            f"{self.url}/{chapterId}", headers=self.headers, cookies=self.cookies
-        )
+        response = self.scraper.get(f"{self.url}/{chapterId}", headers=self.headers)
         soup = BeautifulSoup(response.content, "html.parser")
 
         script_tag = soup.find(
@@ -103,18 +104,23 @@ class WebNovelScraperBase(ABC):
             else:
                 raise ValueError("Chapter info not found.")
         else:
-            raise ValueError("No <script> tag containing chapter info was found.")
+            raise ValueError(
+                f"No <script> tag containing chapter info was found for chapter "
+                f"{chapterId} (HTTP {response.status_code})."
+            )
 
     def get_info(self) -> BaseInfo:
         return self.info
 
     def get_all_chapters(self) -> Iterator[BaseChapter]:
         chapterId = self.info.firstChapterId
-        while chapterId and chapterId != "-1":
+        while chapterId and str(chapterId) not in ("-1", "0"):
             chapter_info = self._fetch_chapter_info(chapterId)
 
             if chapter_info.isAuth == 0:
-                break  # If the chapter is not available, break the loop
+                # The chapter is locked: stop here
+                print(f"Stopped: chapter '{chapter_info.chapterName}' is locked.")
+                break
             yield chapter_info
             chapterId = chapter_info.nextChapterId
 

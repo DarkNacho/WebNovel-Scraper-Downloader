@@ -12,6 +12,9 @@ class BookScraper(WebNovelScraperBase):
     cookies: Dict[str, str]
     info: Info
 
+    # Write the EPUB to disk every N chapters (and always at the end)
+    CHECKPOINT_EVERY = 50
+
     def get_info_regex(self) -> str:
         return r"g_data\.book\s*=\s*(\{.*?\})\s*,\s*g_data\."
 
@@ -36,9 +39,15 @@ class BookScraper(WebNovelScraperBase):
         book.set_language("en")
         book.add_author(self.info.authorName)
 
-        # Add cover image
-        cover_image_content = self.scraper.get(self.info.cover).content
-        book.set_cover(f"cover_{self.info.bookId}.jpg", cover_image_content)
+        # Add cover image (optional: a failed download must not stop the book)
+        has_cover = False
+        try:
+            cover_resp = self.scraper.get(self.info.cover)
+            if cover_resp.status_code == 200 and len(cover_resp.content) > 500:
+                book.set_cover(f"cover_{self.info.bookId}.jpg", cover_resp.content)
+                has_cover = True
+        except Exception as e:
+            print(f"Warning: could not download the cover ({e})")
 
         # Define CSS style
         style = "BODY { font-family: Arial, Helvetica, sans-serif; }"
@@ -56,14 +65,20 @@ class BookScraper(WebNovelScraperBase):
 
 
         # Add synopsis and tags as introduction
+        cover_html = (
+            f'<img src="cover_{self.info.bookId}.jpg" alt="Cover" style="max-width:100%;height:auto;"><br>'
+            if has_cover
+            else ""
+        )
+        synopsis_html = (self.info.synopsis or "").replace("\n", "<br>")
         intro_content = (
             f'<div style="text-align:center;">'
-            f'<img src="cover_{self.info.bookId}.jpg" alt="Cover" style="max-width:100%;height:auto;"><br>'
+            f'{cover_html}'
             f'<h1>{self.info.bookName}</h1>'
             f'<h3>By {self.info.authorName}</h3>'
             f'<a href="{self.url}" style="font-size:1.1em;">Read Online</a>'
             f'</div>'
-            f'<h1>Synopsis</h1><p>{self.info.synopsis.replace("\n", "<br>")}</p>'
+            f'<h1>Synopsis</h1><p>{synopsis_html}</p>'
         )
 
         if self.info.tags:
@@ -89,24 +104,34 @@ class BookScraper(WebNovelScraperBase):
         )
         filepath = os.path.join(output_path, filename)
 
-        for chapter_info in self.get_all_chapters():
-            print(f"Fetching chapter: {chapter_info.chapterName}")
-            chapter = epub.EpubHtml(
-                title=chapter_info.chapterName,
-                file_name=f"chap_{chapter_info.chapterIndex}.xhtml",
-                lang="en",
-            )
-            chapter.content = (
-                f"<h1>{chapter_info.chapterName}</h1>{chapter_info.get_full_content()}"
-            )
-            book.add_item(chapter)
-            chapter_items.append(chapter)
-
-            # Update spine and TOC
+        def write_checkpoint():
             book.spine = ["nav"] + chapter_items
             book.toc = tuple(chapter_items)
-
-            # Save the EPUB file incrementally
             epub.write_epub(filepath, book)
 
-        print(f"EPUB saved at {filepath}")
+        # Rewriting the whole EPUB after every chapter made the download
+        # quadratic; save every CHECKPOINT_EVERY chapters and always at the end
+        # (also on error or Ctrl+C) instead.
+        count = 0
+        try:
+            for chapter_info in self.get_all_chapters():
+                count += 1
+                print(f"[{count}] Fetching chapter: {chapter_info.chapterName}")
+                chapter = epub.EpubHtml(
+                    title=chapter_info.chapterName,
+                    file_name=f"chap_{chapter_info.chapterIndex}_{count}.xhtml",
+                    lang="en",
+                )
+                chapter.content = (
+                    f"<h1>{chapter_info.chapterName}</h1>{chapter_info.get_full_content()}"
+                )
+                book.add_item(chapter)
+                chapter_items.append(chapter)
+
+                if count % self.CHECKPOINT_EVERY == 0:
+                    write_checkpoint()
+                    print(f"  -> Partial save ({count} chapters)")
+        finally:
+            write_checkpoint()
+            print(f"Total chapters saved: {count}")
+            print(f"EPUB saved at {filepath}")
