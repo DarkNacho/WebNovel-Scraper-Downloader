@@ -1,10 +1,12 @@
 from typing import List, Optional
 
-from pydantic import field_validator
+from pydantic import model_validator
 from models.base import BaseChapter, BaseInfo, BaseModelClean
 
 
 class Content(BaseModelClean):
+    RAW_FIELDS = frozenset({"content"})
+
     contentId: str
     content: str
     appId: int
@@ -50,8 +52,10 @@ class Info(BaseInfo):
     #    values.bookCover = f"https://book-pic.webnovel.com/bookcover/{values.bookId}"
     #    return values
 
-    @field_validator("totalChapterNum", mode="before")
-    def validate_total_chapter_num(cls, v, values):
-        if v is None:
-            return values.get("chapterNum")
-        return v
+    @model_validator(mode="before")
+    @classmethod
+    def default_total_chapter_num(cls, data):
+        # Some books only report chapterNum
+        if isinstance(data, dict) and data.get("totalChapterNum") is None:
+            data = {**data, "totalChapterNum": data.get("chapterNum") or 0}
+        return data

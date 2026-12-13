@@ -1,5 +1,7 @@
 import re
-from pydantic import BaseModel, field_validator
+from typing import ClassVar
+
+from pydantic import BaseModel, ValidationInfo, field_validator
 
 
 def clean_text(text: str) -> str:
@@ -12,8 +14,14 @@ def clean_text(text: str) -> str:
 
 
 class BaseModelClean(BaseModel):
+    # Fields kept as they come (e.g. chapter text, where backslashes and blank
+    # lines are real content); only their line endings are normalized.
+    RAW_FIELDS: ClassVar[frozenset] = frozenset()
+
     @field_validator("*", mode="before")
-    def clean_strings(cls, v):
+    def clean_strings(cls, v, info: ValidationInfo):
+        if info.field_name in cls.RAW_FIELDS:
+            return v.replace("\r\n", "\n") if isinstance(v, str) else v
         if isinstance(v, str):
             return clean_text(v)
         if isinstance(v, dict):
