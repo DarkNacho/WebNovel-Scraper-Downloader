@@ -7,6 +7,7 @@ const ORIGINS = ["https://www.webnovel.com/*", "https://book-pic.webnovel.com/*"
 
 const view = document.getElementById("view");
 const workersSelect = document.getElementById("workers");
+const formatSelect = document.getElementById("format");
 let tab = null;
 let timer = null;
 
@@ -24,11 +25,14 @@ function prompt(text, label, onClick) {
 // --------------------------------------------------------------- setup ---
 
 async function init() {
-  const { workers } = await api.storage.local.get({ workers: 4 });
+  // General settings, shared by every book and tab; read when a download starts
+  const { workers, format } = await api.storage.local.get({ workers: 4, format: "epub" });
   workersSelect.value = String(workers);
+  formatSelect.value = format;
   workersSelect.addEventListener("change", () =>
     api.storage.local.set({ workers: Number(workersSelect.value) })
   );
+  formatSelect.addEventListener("change", () => api.storage.local.set({ format: formatSelect.value }));
 
   [tab] = await api.tabs.query({ active: true, currentWindow: true });
   const url = tab && tab.url ? new URL(tab.url) : null;

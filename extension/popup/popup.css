@@ -49,13 +49,17 @@ p.muted + p.muted { margin-top: 4px; }
 a { color: #2f5bea; }
 
 footer {
+  padding: 6px 14px 10px;
+  border-top: 1px solid #eef0f4;
+  color: #6b7280;
+}
+
+footer .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 14px;
-  border-top: 1px solid #eef0f4;
-  color: #6b7280;
+  margin-top: 4px;
 }
 
 select { font: inherit; padding: 2px 4px; }

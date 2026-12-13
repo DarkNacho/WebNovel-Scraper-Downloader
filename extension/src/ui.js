@@ -73,7 +73,7 @@ const WNUI = (() => {
       parts.push(h("button", { class: "btn", disabled: true }, phase === "loading" ? "Loading..." : "Saving..."));
     } else if (phase === "ready" || phase === "done" || phase === "error") {
       parts.push(
-        h("button", { class: "btn", dataset: { action: "start" } }, phase === "done" ? "Download again" : "Download EPUB")
+        h("button", { class: "btn", dataset: { action: "start" } }, phase === "done" ? "Download again" : "Download book")
       );
     }
     return parts;

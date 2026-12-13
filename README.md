@@ -12,7 +12,7 @@ This project scrapes unlocked chapters from [WebNovel](https://www.webnovel.com)
 
 ## Browser Extension
 
-Prefer not to install Python? The [browser extension](extension/README.md) does the same from your browser, with your WebNovel session: open a book and click **EPUB**. It works in Firefox, Waterfox and Chromium-based browsers (novels only for now).
+Prefer not to install Python? The [browser extension](extension/README.md) does the same from your browser, with your WebNovel session: open a book and click **Download book** (EPUB or PDF). It works in Firefox, Waterfox and Chromium-based browsers (novels only for now).
 
 ## Prerequisites
 
@@ -115,7 +115,7 @@ This will allow the scraper to use your session cookies and access any unlocked 
 
 ### Unreleased
 
-- Browser extension (beta) for Firefox-based and Chromium-based browsers: download a book as an EPUB from a button on its page or in the toolbar, with your own WebNovel session. Novels only.
+- Browser extension (beta) for Firefox-based and Chromium-based browsers: download a book as an EPUB or a PDF from a button on its page or in the toolbar, with your own WebNovel session. Novels only.
 
 ### 2026-12-13
 

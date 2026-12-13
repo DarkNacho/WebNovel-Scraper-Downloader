@@ -16,14 +16,23 @@
   </main>
 
   <footer>
-    <label for="workers">Chapters at the same time</label>
-    <select id="workers">
-      <option value="1">1</option>
-      <option value="2">2</option>
-      <option value="4">4</option>
-      <option value="6">6</option>
-      <option value="8">8</option>
-    </select>
+    <div class="row">
+      <label for="format">Format</label>
+      <select id="format">
+        <option value="epub">EPUB</option>
+        <option value="pdf">PDF</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="workers">Chapters at the same time</label>
+      <select id="workers">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="4">4</option>
+        <option value="6">6</option>
+        <option value="8">8</option>
+      </select>
+    </div>
   </footer>
 
   <script src="../src/ui.js"></script>

@@ -216,8 +216,8 @@ const WN = (() => {
     }
   }
 
-  function fileName(title) {
-    return `${title.replace(/[<>:"/\\|?*\u0000-\u001F]/g, "").replace(/\s+/g, "_") || "book"}.epub`;
+  function fileName(title, extension = "epub") {
+    return `${title.replace(/[<>:"/\\|?*\u0000-\u001F]/g, "").replace(/\s+/g, "_") || "book"}.${extension}`;
   }
 
   return {

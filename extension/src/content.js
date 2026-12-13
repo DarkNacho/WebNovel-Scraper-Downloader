@@ -80,7 +80,7 @@
     await ensureBook();
     if (state.phase !== "ready" && state.phase !== "done") return;
 
-    const { workers } = await api.storage.local.get({ workers: 4 });
+    const { workers, format } = await api.storage.local.get({ workers: 4, format: "epub" });
     controller = new AbortController();
     const { book } = state;
     update({
@@ -97,18 +97,38 @@
       });
       const stopped = controller.signal.aborted;
 
-      update({ phase: "building", message: "Building the EPUB..." });
+      // Same chapters either way: only the file built from them changes
+      const pdf = format === "pdf";
+      update({ phase: "building", message: `Building the ${pdf ? "PDF" : "EPUB"}...` });
       const cover = await WN.getCover(book.cover);
-      const blob = await WNEpub.build({
-        ...book,
-        cover,
-        chapters: result.chapters.map(({ entry, chapter }) => ({
-          title: String(chapter.chapterName || entry.title).replace(/\s+/g, " ").trim(),
-          html: WNEpub.htmlToXhtml(WN.chapterHtml(chapter)),
-          volume: entry.volume,
-        })),
-      });
-      saveFile(blob, WN.fileName(book.title));
+      const title = (entry, chapter) => String(chapter.chapterName || entry.title).replace(/\s+/g, " ").trim();
+      let blob;
+      if (pdf) {
+        const font = await fetch(api.runtime.getURL("fonts/NotoSerif-Regular.ttf"));
+        blob = await WNPdf.build(
+          {
+            ...book,
+            cover: await toJpeg(cover),
+            chapters: result.chapters.map(({ entry, chapter }) => ({
+              title: title(entry, chapter),
+              paragraphs: WNPdf.paragraphsFromHtml(WN.chapterHtml(chapter)),
+              volume: entry.volume,
+            })),
+          },
+          new Uint8Array(await font.arrayBuffer())
+        );
+      } else {
+        blob = await WNEpub.build({
+          ...book,
+          cover,
+          chapters: result.chapters.map(({ entry, chapter }) => ({
+            title: title(entry, chapter),
+            html: WNEpub.htmlToXhtml(WN.chapterHtml(chapter)),
+            volume: entry.volume,
+          })),
+        });
+      }
+      saveFile(blob, WN.fileName(book.title, pdf ? "pdf" : "epub"));
 
       let message = `Saved ${result.chapters.length} chapters.`;
       if (result.skipped.length) {
@@ -121,6 +141,21 @@
       update({ phase: "error", message: `Download failed: ${error.message}` });
     } finally {
       controller = null;
+    }
+  }
+
+  /** The cover as JPEG (what a PDF can embed), converting it if needed. */
+  async function toJpeg(bytes) {
+    if (!bytes) return null;
+    if (bytes[0] === 0xff && bytes[1] === 0xd8) return bytes;
+    try {
+      const image = await createImageBitmap(new Blob([bytes]));
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      canvas.getContext("2d").drawImage(image, 0, 0);
+      const jpeg = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 });
+      return new Uint8Array(await jpeg.arrayBuffer());
+    } catch {
+      return null; // no cover page rather than no book
     }
   }
 
@@ -229,7 +264,7 @@
     if (!bar) return null;
     let button = bar.querySelector(".wn-epub-btn");
     if (!button) {
-      button = h("a", { class: "bt wn-epub-btn", href: "#", role: "button", title: "Download this book as an EPUB" });
+      button = h("a", { class: "bt wn-epub-btn", href: "#", role: "button", title: "Download this book" });
       button.addEventListener("click", (event) => {
         event.preventDefault();
         if (busy() || state.phase === "loading") return;
@@ -244,9 +279,9 @@
   function inlineLabel() {
     const { phase, progress } = state;
     if (phase === "loading" && open) return "Loading...";
-    if (phase === "downloading") return `EPUB ${progress.done}/${progress.total}`;
+    if (phase === "downloading") return `Downloading ${progress.done}/${progress.total}`;
     if (phase === "building") return "Saving...";
-    return "Download EPUB";
+    return "Download book";
   }
 
   function render() {
@@ -268,7 +303,7 @@
       // The floating button is only needed where the page has no buttons
       // to sit next to (e.g. the table of contents).
       view.replaceChildren(
-        inline ? "" : h("button", { class: "fab", dataset: { action: "open" } }, icon(), "EPUB")
+        inline ? "" : h("button", { class: "fab", dataset: { action: "open" } }, icon(), "Book")
       );
       return;
     }
