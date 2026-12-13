@@ -23,15 +23,7 @@ pipx install "git+https://github.com/DarkNacho/WebNovel-Scraper-Downloader#subdi
 webnovel-downloader https://www.webnovel.com/book/example-book --login
 ```
 
-Browser extension: download the ready-built zip from the [releases](https://github.com/DarkNacho/WebNovel-Scraper-Downloader/releases), or build it:
-
-```sh
-cd extension
-npm install
-npm run build
-```
-
-Then load it in the browser in developer mode (see [Install](#install)), open a book on WebNovel and click **Download book**.
+Browser extension: in Firefox, open [webnovel_downloader-0.1.0.xpi](https://github.com/DarkNacho/WebNovel-Scraper-Downloader/releases/download/extension-v0.1.0/webnovel_downloader-0.1.0.xpi) and accept the installation. For Chromium-based browsers and building it yourself, see [Install](#install). Then open a book on WebNovel and click **Download book**.
 
 ## Command-line tool
 
@@ -184,37 +176,35 @@ It works with your own WebNovel session, so it gets exactly the chapters your ac
 
 ### Install
 
-The extension is not in the browser stores: it is installed in developer mode. Get it ready-built from the releases, or build it yourself.
+The extension is not in the browser stores. In Firefox it installs with one click, signed by Mozilla; in Chromium-based browsers it is loaded in developer mode.
 
-#### Get it
+#### Firefox, Waterfox and other Firefox-based browsers
 
-**Ready-built**: download `webnovel_downloader-<version>.zip` from the [releases](https://github.com/DarkNacho/WebNovel-Scraper-Downloader/releases).
+1. Open the latest `webnovel_downloader-<version>.xpi` from the [releases](https://github.com/DarkNacho/WebNovel-Scraper-Downloader/releases) (version 0.1.0: [webnovel_downloader-0.1.0.xpi](https://github.com/DarkNacho/WebNovel-Scraper-Downloader/releases/download/extension-v0.1.0/webnovel_downloader-0.1.0.xpi)).
+2. Firefox asks to allow installing add-ons from github.com the first time, then to add the extension: accept both.
+3. If the toolbar window asks for it, click **Allow access** so the extension can read webnovel.com.
 
-**Or build it** (needs [Node.js](https://nodejs.org/) 20 or later). From the `extension` folder:
+It stays installed. To update, install the newer `.xpi` the same way.
+
+#### Chrome, Chromium, Brave, Edge, Vivaldi
+
+1. Download the latest `webnovel_downloader-<version>.zip` from the [releases](https://github.com/DarkNacho/WebNovel-Scraper-Downloader/releases) and unzip it into a folder.
+2. Open `chrome://extensions` (`brave://extensions`, `edge://extensions`...).
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and pick that folder.
+
+It stays installed. To update, replace the folder's files and click the reload button on the extension's card.
+
+#### Build it yourself
+
+Needs [Node.js](https://nodejs.org/) 20 or later. From the `extension` folder:
 
 ```sh
 npm install
 npm run build
 ```
 
-The extension is then in `dist/`.
-
-#### Firefox, Waterfox and other Firefox-based browsers
-
-It is loaded as a temporary add-on: it stays until the browser is closed, then load it again.
-
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on...** and pick the downloaded `.zip` file (or `dist/manifest.json` if you built it).
-3. If the toolbar window asks for it, click **Allow access** so the extension can read webnovel.com.
-
-#### Chrome, Chromium, Brave, Edge, Vivaldi
-
-1. Unzip the downloaded `.zip` into a folder (or use `dist/` if you built it).
-2. Open `chrome://extensions` (`brave://extensions`, `edge://extensions`...).
-3. Turn on **Developer mode**.
-4. Click **Load unpacked** and pick that folder.
-
-It stays installed. To update, replace the folder's files and click the reload button on the extension's card.
+The extension is then in `dist/`. Load it in Chromium-based browsers as above (pick `dist/`), or in Firefox as a temporary add-on, which stays until the browser is closed: open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...** and pick `dist/manifest.json`.
 
 ### Use
 
@@ -280,6 +270,8 @@ The PDF embeds the Noto Serif font (`static/fonts/`, SIL Open Font License 1.1, 
 The [release workflow](.github/workflows/extension-release.yml) builds the extension and attaches `webnovel_downloader-<version>.zip` to a GitHub release for that tag.
 
 To build the same zip locally: `npm run package` (into `artifacts/`).
+
+For Firefox, sign the release's zip on [addons.mozilla.org](https://addons.mozilla.org/developers/): submit a new version "on your own" (unlisted), upload the zip and, when asked, the source code (`git archive --format=zip -o source.zip extension-vX.Y.Z:extension`). Once approved, download the signed `.xpi` (right click, save link) and attach it to the release as `webnovel_downloader-<version>.xpi`.
 
 ## Changes
 
