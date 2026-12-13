@@ -1,7 +1,7 @@
 import os
 from typing import Dict, Iterator
-from models.comic import Info, Chapter
-from scraper.WebNovelScraperBase import WebNovelScraperBase
+from ..models.comic import Info, Chapter
+from .WebNovelScraperBase import WebNovelScraperBase
 import re
 from fpdf import FPDF
 from PyPDF2 import PdfMerger

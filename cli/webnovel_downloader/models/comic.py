@@ -1,5 +1,5 @@
 from typing import List
-from models.base import BaseModelClean, BaseChapter, BaseInfo
+from .base import BaseModelClean, BaseChapter, BaseInfo
 
 
 class Page(BaseModelClean):

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "webnovel-downloader"
+version = "2026.12.13"
+description = "Download the chapters you can read from WebNovel: novels as EPUB or PDF, comics as PDF."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "beautifulsoup4",
+    "curl_cffi",
+    "demjson3",
+    "ebooklib",
+    "fpdf2",
+    "pydantic>=2",
+    "pypdf2",
+]
+
+[project.scripts]
+webnovel-downloader = "webnovel_downloader.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/DarkNacho/WebNovel-Scraper-Downloader"
+Changelog = "https://github.com/DarkNacho/WebNovel-Scraper-Downloader/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+include = ["webnovel_downloader*"]
+
+[tool.setuptools.package-data]
+# The font embedded in PDF books (SIL Open Font License 1.1)
+webnovel_downloader = ["fonts/*"]

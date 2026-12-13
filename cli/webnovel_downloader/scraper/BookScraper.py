@@ -1,9 +1,11 @@
 import os
 from typing import Dict, Iterator
-from models.book import Info, Chapter
-from scraper.WebNovelScraperBase import WebNovelScraperBase
+from ..models.book import Info, Chapter
+from .WebNovelScraperBase import WebNovelScraperBase
 import re
 from ebooklib import epub
+
+from ..writers.pdf import PdfBook, PdfChapter, paragraphs_from_html, write_pdf
 
 
 class BookScraper(WebNovelScraperBase):
@@ -30,8 +32,59 @@ class BookScraper(WebNovelScraperBase):
     def parse_chapter_info(self, chap_info_dict: dict) -> Chapter:
         return Chapter(**chap_info_dict["chapterInfo"])
 
-    def save(self, output_path: str = "."):
+    def file_path(self, output_path: str, extension: str) -> str:
+        invalid_chars = r'[<>:"/\\|?*]'
+        filename = re.sub(invalid_chars, "", f"{self.info.bookName}.{extension}")
+        return os.path.join(output_path, filename.replace(" ", "_"))
+
+    def get_cover(self):
+        """The cover image, or None (a failed download must not stop the book)."""
+        try:
+            cover_resp = self._get(self.info.cover)
+            if cover_resp.status_code == 200 and len(cover_resp.content) > 500:
+                return cover_resp.content
+        except Exception as e:
+            print(f"Warning: could not download the cover ({e})")
+        return None
+
+    def save(self, output_path: str = ".", file_format: str = "epub"):
+        """Download the book into an EPUB (default) or a PDF file."""
         os.makedirs(output_path, exist_ok=True)
+        if file_format == "pdf":
+            return self.save_pdf(output_path)
+        return self.save_epub(output_path)
+
+    def save_pdf(self, output_path: str):
+        # A PDF cannot be extended, so it is written once, at the end (also
+        # on error or Ctrl+C, with the chapters downloaded so far).
+        filepath = self.file_path(output_path, "pdf")
+        book = PdfBook(
+            title=self.info.bookName,
+            author=self.info.authorName,
+            url=self.url,
+            synopsis=self.info.synopsis or "",
+            tags=list(self.info.tags or []),
+            cover=self.get_cover(),
+        )
+        count = 0
+        try:
+            for chapter_info in self.get_all_chapters():
+                count += 1
+                print(f"[{count}] Fetching chapter: {chapter_info.chapterName}")
+                book.chapters.append(
+                    PdfChapter(
+                        title=chapter_info.chapterName,
+                        paragraphs=paragraphs_from_html(chapter_info.get_full_content()),
+                        volume=self.volume_of.get(chapter_info.chapterId, ""),
+                    )
+                )
+        finally:
+            print(f"Building the PDF ({count} chapters)...")
+            write_pdf(book, filepath)
+            print(f"Total chapters saved: {count}")
+            print(f"PDF saved at {filepath}")
+
+    def save_epub(self, output_path: str):
         book = epub.EpubBook()
 
         # Set metadata
@@ -41,14 +94,10 @@ class BookScraper(WebNovelScraperBase):
         book.add_author(self.info.authorName)
 
         # Add cover image (optional: a failed download must not stop the book)
-        has_cover = False
-        try:
-            cover_resp = self._get(self.info.cover)
-            if cover_resp.status_code == 200 and len(cover_resp.content) > 500:
-                book.set_cover(f"cover_{self.info.bookId}.jpg", cover_resp.content)
-                has_cover = True
-        except Exception as e:
-            print(f"Warning: could not download the cover ({e})")
+        cover = self.get_cover()
+        has_cover = cover is not None
+        if has_cover:
+            book.set_cover(f"cover_{self.info.bookId}.jpg", cover)
 
         # Define CSS style
         style = "BODY { font-family: Arial, Helvetica, sans-serif; }"
@@ -106,11 +155,7 @@ class BookScraper(WebNovelScraperBase):
         chapter_items = [intro]
 
         # Write to the file
-        invalid_chars = r'[<>:"/\\|?*]'
-        filename = re.sub(invalid_chars, "", self.info.bookName + ".epub").replace(
-            " ", "_"
-        )
-        filepath = os.path.join(output_path, filename)
+        filepath = self.file_path(output_path, "epub")
 
         # chapter item -> volume name, to group the table of contents
         chapter_volume = {}

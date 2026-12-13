@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Command-line tool: novels can be saved as PDF with `-f pdf` (`--format`): A5, with a clickable table of contents, page numbers and bookmarks by volume, the same layout as the browser extension's.
+- Command-line tool: install it from GitHub with `pipx install "git+https://github.com/DarkNacho/WebNovel-Scraper-Downloader#subdirectory=cli"`, which adds the `webnovel-downloader` command. `python main.py` from the `cli` folder still works. Its code is now the `webnovel_downloader` package.
 - The project is split into two folders: `cli/` (the Python tool) and `extension/` (the browser extension). Run the Python tool from `cli/`.
 - Browser extension (beta) for Firefox-based and Chromium-based browsers: download a book as an EPUB or a PDF from a button on its page or in the toolbar, with your own WebNovel session. Novels only.
 

@@ -1,7 +1,7 @@
 from typing import List, Optional
 
 from pydantic import model_validator
-from models.base import BaseChapter, BaseInfo, BaseModelClean
+from .base import BaseChapter, BaseInfo, BaseModelClean
 
 
 class Content(BaseModelClean):

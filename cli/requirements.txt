@@ -1,9 +1,7 @@
-argparse
 beautifulsoup4
-ebooklib
-pydantic
-requests
-demjson3
-fpdf2
-pypdf2
 curl_cffi
+demjson3
+ebooklib
+fpdf2
+pydantic>=2
+pypdf2

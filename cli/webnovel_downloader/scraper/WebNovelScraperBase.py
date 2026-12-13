@@ -5,7 +5,7 @@ import re
 import threading
 import time
 from typing import Dict, Iterator, List, Optional
-from models.base import BaseInfo, BaseChapter
+from ..models.base import BaseInfo, BaseChapter
 
 from curl_cffi import requests as cffi_requests
 from bs4 import BeautifulSoup
